@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Алхимия — Комбинации элементов</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* Убираем выделение текста при кликах */
+        }
+
+        body {
+            background-color: #1e1e2f;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            color: #f0f0f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: transform 0.05s ease;
+        }
+
+        /* Анимация тряски */
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+            100% { transform: translateX(0); }
+        }
+
+        .shake-global {
+            animation: shake 0.2s ease-in-out 0s 2;
+        }
+
+        /* Контейнер приложения */
+        .app-container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 16px 12px 32px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* Верхняя панель со счётчиком */
+        .header-stats {
+            background: rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(4px);
+            border-radius: 32px;
+            padding: 12px 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .counter {
+            font-size: 1.4rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            background: linear-gradient(135deg, #e0e0e0, #ffffff);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .counter span {
+            background: none;
+            color: #ffd966;
+            font-weight: bold;
+            background-clip: unset;
+            -webkit-background-clip: unset;
+        }
+
+        /* Сетка элементов */
+        .elements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+            gap: 14px;
+            max-height: 65vh;
+            overflow-y: auto;
+            padding: 6px 4px 12px 4px;
+            border-radius: 28px;
+        }
+
+        /* Кастомный скроллбар */
+        .elements-grid::-webkit-scrollbar {
+            width: 5px;
+        }
+        .elements-grid::-webkit-scrollbar-track {
+            background: #2c2c3a;
+            border-radius: 10px;
+        }
+        .elements-grid::-webkit-scrollbar-thumb {
+            background: #ffb347;
+            border-radius: 10px;
+        }
+
+        /* Карточка элемента */
+        .element-card {
+            background: #2a2a3a;
+            border-radius: 24px;
+            padding: 12px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(2px);
+        }
+
+        .element-card:hover {
+            transform: translateY(-3px);
+            background: #353548;
+            border-color: rgba(255, 180, 70, 0.4);
+        }
+
+        /* Подсвеченный выбранный элемент */
+        .element-card.selected {
+            background: #3e3a5c;
+            border: 2px solid #ffb347;
+            box-shadow: 0 0 0 2px rgba(255, 180, 71, 0.5);
+            transform: scale(0.98);
+        }
+
+        .element-emoji {
+            font-size: 2.8rem;
+            filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.3));
+        }
+
+        .element-name {
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-align: center;
+            background: rgba(0,0,0,0.4);
+            padding: 4px 10px;
+            border-radius: 30px;
+            width: 100%;
+            letter-spacing: 0.3px;
+        }
+
+        /* Уведомления */
+        .toast-notification {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1f1f2e;
+            backdrop-filter: blur(12px);
+            padding: 12px 24px;
+            border-radius: 60px;
+            color: #ffde9c;
+            font-weight: 500;
+            font-size: 0.95rem;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            border-left: 4px solid #ffb347;
+            z-index: 1000;
+            white-space: nowrap;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        .congrats {
+            background: linear-gradient(135deg, #2a5f3a, #1e3a2f);
+            border-left: 4px solid gold;
+            color: #ffecb3;
+            font-weight: bold;
+        }
+
+        /* Информация о выбранном элементе */
+        .selection-hint {
+            text-align: center;
+            font-size: 0.8rem;
+            background: rgba(0,0,0,0.4);
+            padding: 8px;
+            border-radius: 60px;
+            color: #bbb;
+        }
+
+        button {
+            background: none;
+            border: none;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            opacity: 0.5;
+            margin-top: 8px;
+        }
+    </style>
+    <!-- Telegram WebApp SDK -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header-stats">
+        <div class="counter">
+            📦 Собрано: <span id="discoveredCount">0</span> / <span id="totalCount">0</span>
+        </div>
+        <div class="selection-hint" id="selectionHint">
+            ✨ Нажми на элемент, затем на другой — для создания нового
+        </div>
+    </div>
+
+    <div class="elements-grid" id="elementsGrid"></div>
+    <footer>⚡ комбинируй стихии</footer>
+</div>
+
+<script>
+    // ----------------------------- МЕТАДАННЫЕ ЭЛЕМЕНТОВ (ID, имя, эмодзи) ---------------------------------
+    const ELEMENT_META = {
+        // базовые стихии
+        fire:   { name: "Огонь", emoji: "🔥" },
+        water:  { name: "Вода", emoji: "💧" },
+        earth:  { name: "Земля", emoji: "🌍" },
+        air:    { name: "Воздух", emoji: "💨" },
+        // производные (результаты)
+        steam:      { name: "Пар", emoji: "♨️" },
+        lava:       { name: "Лава", emoji: "🌋" },
+        energy:     { name: "Энергия", emoji: "⚡" },
+        mud:        { name: "Грязь", emoji: "🫧" },
+        dust:       { name: "Пыль", emoji: "🌫️" },
+        stone:      { name: "Камень", emoji: "🪨" },
+        wind:       { name: "Ветер", emoji: "🌬️" },
+        life:       { name: "Жизнь", emoji: "🧬" },
+        human:      { name: "Человек", emoji: "🧑" },
+        metal:      { name: "Металл", emoji: "🔩" },
+        plant:      { name: "Растение", emoji: "🌱" },
+        tree:       { name: "Дерево", emoji: "🌳" },
+        sand:       { name: "Песок", emoji: "🏜️" },
+        glass:      { name: "Стекло", emoji: "🥃" },
+        tool:       { name: "Инструмент", emoji: "🔧" },
+        electricity:{ name: "Электричество", emoji: "⚡⚡" },
+        wire:       { name: "Провод", emoji: "🔌" },
+        rain:       { name: "Дождь", emoji: "🌧️" }
+    };
+
+    // СПИСОК ВСЕХ ВОЗМОЖНЫХ ЭЛЕМЕНТОВ (для общего счётчика и финального поздравления)
+    const ALL_ELEMENTS_IDS = Object.keys(ELEMENT_META);   // 22 элемента (базовые + создаваемые)
+    const TOTAL_ELEMENTS = ALL_ELEMENTS_IDS.length;       // общее количество
+
+    // ----------------------------- РЕЦЕПТЫ (комбинации) -------------------------------------------------
+    // Ключ — отсортированная пара через '+' (например "air+fire"), значение — ID результата
+    const RECIPES = {
+        // базовые комбинации
+        "fire+water": "steam",
+        "fire+earth": "lava",
+        "fire+air": "energy",
+        "earth+water": "mud",
+        "air+earth": "dust",
+        "air+water": "rain",          // дождь
+        "lava+water": "stone",
+        "energy+air": "wind",
+        "energy+mud": "life",          // жизнь из энергии и грязи
+        "life+mud": "human",           // человек
+        "stone+fire": "metal",
+        "earth+plant": "tree",
+        "stone+air": "sand",
+        "sand+fire": "glass",
+        "human+metal": "tool",
+        "energy+metal": "electricity",
+        "electricity+metal": "wire",
+        "rain+earth": "plant",         // дождь + земля = растение (альтернативный рецепт)
+        "plant+earth": "tree",         // растение + земля = дерево
+        "life+human": "human",         // для разнообразия (человек уже есть, но не ломает)
+        "stone+wind": "sand",          // камень + ветер = песок
+        "metal+fire": "electricity",   // металл + огонь = электричество (вариативно)
+        "steam+air": "rain",           // пар + воздух = дождь
+        "dust+water": "mud"            // пыль + вода = грязь
+    };
+
+    // Дополнительно, чтобы охватить все пары, расширим логически, но главное — ключи сортируются.
+    // Гарантируем минимум 20+ рецептов. Объект выше содержит 20+ уникальных комбинаций.
+
+    // ----------------------------- ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ------------------------------------------------
+    let discoveredElements = [];        // массив ID открытых элементов
+    let selectedElementId = null;       // текущий выбранный элемент (для комбинации)
+    let tg = null;                      // объект Telegram WebApp
+
+    // DOM элементы
+    const gridContainer = document.getElementById('elementsGrid');
+    const discoveredCountSpan = document.getElementById('discoveredCount');
+    const totalCountSpan = document.getElementById('totalCount');
+    const selectionHintDiv = document.getElementById('selectionHint');
+
+    // ----------------------------- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ---------------------------------------------
+    // Сохранить открытые элементы в localStorage
+    function persistDiscovered() {
+        localStorage.setItem('alchemy_discovered', JSON.stringify(discoveredElements));
+    }
+
+    // Загрузить из localStorage, если нет — стартовый набор (4 стихии)
+    function loadDiscoveredFromStorage() {
+        const stored = localStorage.getItem('alchemy_discovered');
+        if (stored) {
+            try {
+                const parsed = JSON.parse(stored);
+                if (Array.isArray(parsed) && parsed.length) {
+                    // обязательно убедимся, что базовые элементы присутствуют (на случай повреждения)
+                    const baseRequired = ['fire', 'water', 'earth', 'air'];
+                    let merged = [...parsed];
+                    for (let base of baseRequired) {
+                        if (!merged.includes(base)) merged.push(base);
+                    }
+                    // убираем дубликаты и лишние несуществующие элементы (фильтр по ALL_ELEMENTS_IDS)
+                    merged = merged.filter(id => ALL_ELEMENTS_IDS.includes(id));
+                    discoveredElements = [...new Set(merged)];
+                    persistDiscovered();
+                    return;
+                }
+            } catch(e) { console.warn(e); }
+        }
+        // По умолчанию: четыре первоэлемента
+        discoveredElements = ['fire', 'water', 'earth', 'air'];
+        persistDiscovered();
+    }
+
+    // Получить все открытые элементы (сет)
+    function getDiscoveredSet() {
+        return new Set(discoveredElements);
+    }
+
+    // Добавить новый элемент, если его ещё нет
+    function tryAddNewElement(elementId) {
+        if (!ALL_ELEMENTS_IDS.includes(elementId)) {
+            console.warn(`Неизвестный элемент: ${elementId}`);
+            return false;
+        }
+        if (discoveredElements.includes(elementId)) return false;
+        discoveredElements.push(elementId);
+        persistDiscovered();
+        return true;
+    }
+
+    // Обновить счётчик и перерисовать сетку
+    function updateUI() {
+        // обновляем счётчик
+        const currentCount = discoveredElements.length;
+        discoveredCountSpan.innerText = currentCount;
+        totalCountSpan.innerText = TOTAL_ELEMENTS;
+
+        // перерисовка сетки
+        renderGrid();
+    }
+
+    // Показать уведомление (тост)
+    let toastTimeout = null;
+    function showMessage(text, isCongrats = false) {
+        const existingToast = document.querySelector('.toast-notification');
+        if (existingToast) existingToast.remove();
+        const toast = document.createElement('div');
+        toast.className = 'toast-notification';
+        if (isCongrats) toast.classList.add('congrats');
+        toast.innerText = text;
+        document.body.appendChild(toast);
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+            if (toast && toast.remove) toast.remove();
+        }, 2200);
+    }
+
+    // Вибрация через Telegram HapticFeedback
+    function triggerHaptic(style = 'medium') {
+        if (tg && tg.HapticFeedback) {
+            try {
+                if (style === 'success') tg.HapticFeedback.impactOccurred('medium');
+                else if (style === 'error') tg.HapticFeedback.impactOccurred('heavy');
+                else tg.HapticFeedback.impactOccurred('light');
+            } catch(e) { /* тихо */ }
+        }
+    }
+
+    // Эффект тряски экрана
+    function shakeScreen() {
+        document.body.classList.add('shake-global');
+        setTimeout(() => {
+            document.body.classList.remove('shake-global');
+        }, 300);
+    }
+
+    // Сброс выделения (с очисткой подсветки в рендере)
+    function clearSelection() {
+        selectedElementId = null;
+        renderGrid();  // перерисовка убирает класс selected
+        if (selectionHintDiv) selectionHintDiv.innerHTML = `✨ Нажми на элемент, затем на другой — для создания нового`;
+    }
+
+    // Главная логика комбинирования
+    function combineElements(firstId, secondId) {
+        if (firstId === secondId) {
+            showMessage("⚠️ Нельзя совмещать элемент с самим собой", false);
+            clearSelection();
+            return;
+        }
+
+        // Сортируем ID по алфавиту для формирования ключа рецепта
+        const sorted = [firstId, secondId].sort();
+        const recipeKey = `${sorted[0]}+${sorted[1]}`;
+        const resultElement = RECIPES[recipeKey];
+
+        // Если рецепта нет
+        if (!resultElement) {
+            // ошибка: тряска + вибрация ошибки
+            triggerHaptic('error');
+            shakeScreen();
+            showMessage(`❌ Ничего не вышло! ${ELEMENT_META[firstId]?.name || firstId} + ${ELEMENT_META[secondId]?.name || secondId} не дают результата.`, false);
+            clearSelection();
+            return;
+        }
+
+        // Рецепт существует!
+        // Проверяем, открыт ли уже результат
+        const alreadyDiscovered = discoveredElements.includes(resultElement);
+        const resultMeta = ELEMENT_META[resultElement];
+        const resultName = resultMeta ? resultMeta.name : resultElement;
+
+        if (!alreadyDiscovered) {
+            // Добавляем новый элемент
+            const added = tryAddNewElement(resultElement);
+            if (added) {
+                triggerHaptic('success');
+                showMessage(`✨ Открыт новый элемент: ${resultName} ${resultMeta?.emoji || ''} ✨`, false);
+                updateUI();  // перерисовка, обновление счётчика
+
+                // Проверка на полную коллекцию
+                if (discoveredElements.length === TOTAL_ELEMENTS) {
+                    showMessage(`🏆 ПОЗДРАВЛЯЕМ! Вы собрали все ${TOTAL_ELEMENTS} элементов! 🏆`, true);
+                    triggerHaptic('success');
+                    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+                }
+            } else {
+                // на случай дублирования (защита)
+                showMessage(`ℹ️ Элемент уже есть в коллекции`, false);
+                triggerHaptic('success');
+            }
+        } else {
+            // Уже открыт — просто уведомление, но комбинация валидная
+            triggerHaptic('success');
+            showMessage(`🔁 Уже есть: ${resultName}. Но комбинация верна!`, false);
+        }
+        // В любом случае после комбинации сбрасываем выделение
+        clearSelection();
+    }
+
+    // Обработка клика по карточке элемента
+    function onElementClick(elementId) {
+        // Если элемент не открыт (теоретически такого быть не может, но защита)
+        if (!discoveredElements.includes(elementId)) return;
+
+        // Случай 1: нет выбранного элемента
+        if (selectedElementId === null) {
+            // выбираем текущий
+            selectedElementId = elementId;
+            renderGrid(); // перерисовываем для подсветки
+            const elemName = ELEMENT_META[elementId]?.name || elementId;
+            selectionHintDiv.innerHTML = `🔍 Выбран: ${elemName}. Теперь выберите второй элемент...`;
+            return;
+        }
+
+        // Случай 2: уже выбран какой-то элемент -> пытаемся скомбинировать
+        const first = selectedElementId;
+        const second = elementId;
+        combineElements(first, second);
+    }
+
+    // Отрисовка сетки на основе discoveredElements
+    function renderGrid() {
+        if (!gridContainer) return;
+        gridContainer.innerHTML = '';
+        // сортируем элементы для удобства (можно по имени, но порядок не принципиален)
+        const sortedDiscovered = [...discoveredElements].sort((a,b) => {
+            const nameA = ELEMENT_META[a]?.name || a;
+            const nameB = ELEMENT_META[b]?.name || b;
+            return nameA.localeCompare(nameB);
+        });
+
+        for (let id of sortedDiscovered) {
+            const meta = ELEMENT_META[id];
+            if (!meta) continue; // на всякий случай
+            const card = document.createElement('div');
+            card.className = 'element-card';
+            if (selectedElementId === id) {
+                card.classList.add('selected');
+            }
+            card.setAttribute('data-id', id);
+            // внутренности
+            const emojiSpan = document.createElement('div');
+            emojiSpan.className = 'element-emoji';
+            emojiSpan.innerText = meta.emoji;
+            const nameSpan = document.createElement('div');
+            nameSpan.className = 'element-name';
+            nameSpan.innerText = meta.name;
+            card.appendChild(emojiSpan);
+            card.appendChild(nameSpan);
+            card.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onElementClick(id);
+            });
+            gridContainer.appendChild(card);
+        }
+
+        // Если сетка пустая (не должно быть), но добавим сообщение
+        if (sortedDiscovered.length === 0) {
+            gridContainer.innerHTML = '<div style="text-align:center; padding: 40px;">✨ Начните с базовых элементов</div>';
+        }
+    }
+
+    // Инициализация Telegram WebApp и окружения
+    function initTelegram() {
+        if (window.Telegram && window.Telegram.WebApp) {
+            tg = window.Telegram.WebApp;
+            tg.expand();         // раскрыть на весь экран
+            tg.enableClosingConfirmation(); // приятный UX
+            // можно также настроить цвет фона под тему
+            if (tg.setBackgroundColor) tg.setBackgroundColor('#1e1e2f');
+        } else {
+            // fallback, если вне Telegram (для теста в браузере)
+            console.log('Telegram WebApp SDK не обнаружен, работаем без нативной вибрации');
+            tg = { HapticFeedback: null, expand: () => {} };
+        }
+    }
+
+    // Проверка, собраны ли все элементы (для старта, но поздравление только при достижении)
+    function checkAllCollected() {
+        if (discoveredElements.length === TOTAL_ELEMENTS) {
+            setTimeout(() => {
+                showMessage(`🏆 БРАВО! Вы открыли всю вселенную алхимии! 🏆`, true);
+            }, 200);
+        }
+    }
+
+    // Сброс выбора при клике вне (дополнительно не обязательно, но можно глобально)
+    document.addEventListener('click', function(e) {
+        // Если клик не по карточке и не по элементу с классом element-card, можно сбросить выделение? 
+        // но лучше не сбрасывать, чтобы случайно не потерять выбор. По условию только при повторном клике на тот же элемент или после комбинации.
+        // оставляем как есть, пользователь может кликнуть на подсказку - но сбрасывать выделение не будем.
+    });
+
+    // ----------------------------- ЗАПУСК ПРИЛОЖЕНИЯ ----------------------------------------------------
+    function init() {
+        initTelegram();
+        loadDiscoveredFromStorage();      // загружаем сохранённые элементы (или базовые)
+        updateUI();                       // отрисовка и счётчик
+        checkAllCollected();              // если вдруг уже всё открыто (из кэша)
+        // Дополнительная синхронизация: убедимся, что базовые элементы есть всегда
+        const baseNeeded = ['fire', 'water', 'earth', 'air'];
+        let changed = false;
+        for (let base of baseNeeded) {
+            if (!discoveredElements.includes(base)) {
+                discoveredElements.push(base);
+                changed = true;
+            }
+        }
+        if (changed) {
+            persistDiscovered();
+            updateUI();
+        }
+    }
+
+    // Старт после полной загрузки DOM
+    window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
